@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lovee Youuu Sayangggg Utuuu ❤️</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #050510;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+    canvas {
+      display: block;
+      background: #050510;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    // Resolusi tinggi (Full HD). Ganti ke 3840x2160 jika mau 4K
+    let WIDTH = 1920;
+    let HEIGHT = 1080;
+
+    function resize() {
+      // Gunakan resolusi tinggi tapi scale ke layar
+      const scale = Math.min(window.innerWidth / WIDTH, window.innerHeight / HEIGHT);
+      canvas.width = WIDTH;
+      canvas.height = HEIGHT;
+      canvas.style.width = WIDTH * scale + 'px';
+      canvas.style.height = HEIGHT * scale + 'px';
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // Warna
+    const PINK = '#ff69b4';
+    const HOT_PINK = '#ff1493';
+    const RED = '#ff3260';
+    const WHITE = '#fff0f5';
+    const GOLD = '#ffd7b4';
+
+    // ========== RUMUS HATI ==========
+    function heartPoint(t, scale = 1) {
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      return { x: x * scale, y: y * scale };
+    }
+
+    function generateHeartTargets(count = 3200, scale = 22) {
+      const points = [];
+      for (let i = 0; i < count; i++) {
+        const t = (i / count) * Math.PI * 2;
+        const p = heartPoint(t, scale);
+        // Noise biar seperti pasir
+        points.push({
+          x: WIDTH / 2 + p.x + (Math.random() - 0.5) * 4,
+          y: HEIGHT / 2 + p.y - 50 + (Math.random() - 0.5) * 4
+        });
+      }
+      return points;
+    }
+
+    // ========== PARTIKEL ==========
+    class Particle {
+      constructor(target) {
+        this.x = Math.random() * WIDTH;
+        this.y = Math.random() * HEIGHT;
+        this.target = target;
+        this.speed = 0.012 + Math.random() * 0.025;
+        this.size = 1.1 + Math.random() * 2.8;
+        this.color = [PINK, HOT_PINK, RED, WHITE, GOLD][Math.floor(Math.random() * 5)];
+        this.alpha = 0;
+        this.arrived = false;
+      }
+
+      update(progress) {
+        const dx = this.target.x - this.x;
+        const dy = this.target.y - this.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > 1.5) {
+          this.x += dx * this.speed * (1 + progress * 1.5);
+          this.y += dy * this.speed * (1 + progress * 1.5);
+          this.alpha = Math.min(1, this.alpha + 0.04);
+        } else {
+          this.x = this.target.x;
+          this.y = this.target.y;
+          this.arrived = true;
+          this.alpha = 1;
+        }
+      }
+
+      draw() {
+        if (this.alpha <= 0) return;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.globalAlpha = this.alpha;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // ========== STATE ==========
+    const STATE = {
+      FADE_HEART: 0,
+      BLACK: 1,
+      PARTICLES: 2,
+      TEXT: 3
+    };
+
+    let state = STATE.FADE_HEART;
+    let timer = 0;
+    let fadeAlpha = 1;
+    let lastTime = 0;
+
+    const heartTargets = generateHeartTargets(3200, 22);
+    const particles = heartTargets.map(t => new Particle(t));
+
+    // ========== DRAW HATI BESAR (FADE) ==========
+    function drawBigHeart(alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = HOT_PINK;
+      ctx.beginPath();
+
+      const scale = 28;
+      for (let i = 0; i <= 200; i++) {
+        const t = (i / 200) * Math.PI * 2;
+        const p = heartPoint(t, scale);
+        const x = WIDTH / 2 + p.x;
+        const y = HEIGHT / 2 + p.y - 40;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // ========== DRAW TEKS ==========
+    function drawText(alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      // Shadow
+      ctx.fillStyle = 'rgba(80, 20, 60, 0.7)';
+      ctx.font = 'bold 72px "Segoe UI", system-ui';
+      ctx.fillText('lovee youuu', WIDTH / 2 + 3, HEIGHT - 160 + 3);
+
+      ctx.font = 'bold 42px "Segoe UI", system-ui';
+      ctx.fillText('sayangggg utuuu 💕', WIDTH / 2 + 2, HEIGHT - 90 + 2);
+
+      // Teks utama
+      ctx.fillStyle = PINK;
+      ctx.font = 'bold 72px "Segoe UI", system-ui';
+      ctx.fillText('lovee youuu', WIDTH / 2, HEIGHT - 160);
+
+      ctx.fillStyle = HOT_PINK;
+      ctx.font = 'bold 42px "Segoe UI", system-ui';
+      ctx.fillText('sayangggg utuuu 💕', WIDTH / 2, HEIGHT - 90);
+
+      ctx.restore();
+    }
+
+    // ========== LOOP UTAMA ==========
+    function animate(time) {
+      const dt = (time - lastTime) / 1000;
+      lastTime = time;
+      timer += dt;
+
+      ctx.fillStyle = '#050510';
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+      if (state === STATE.FADE_HEART) {
+        drawBigHeart(fadeAlpha);
+        fadeAlpha -= 0.012;
+        if (fadeAlpha <= 0) {
+          state = STATE.BLACK;
+          timer = 0;
+        }
+      }
+      else if (state === STATE.BLACK) {
+        if (timer > 1.1) {
+          state = STATE.PARTICLES;
+          timer = 0;
+        }
+      }
+      else if (state === STATE.PARTICLES) {
+        const progress = Math.min(1, timer / 4.8);
+        let allArrived = true;
+
+        for (const p of particles) {
+          p.update(progress);
+          p.draw();
+          if (!p.arrived) allArrived = false;
+        }
+
+        if (allArrived || timer > 6.5) {
+          state = STATE.TEXT;
+          timer = 0;
+        }
+      }
+      else if (state === STATE.TEXT) {
+        // Tetap tampilkan partikel
+        for (const p of particles) {
+          p.draw();
+        }
+        // Teks fade in
+        const textAlpha = Math.min(1, timer * 1.8);
+        drawText(textAlpha);
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    // Mulai
+    requestAnimationFrame(animate);
+
+    // Tekan ESC untuk reload / keluar (opsional)
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape') location.reload();
+    });
+  </script>
+</body>
+</html>
