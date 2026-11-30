@@ -1,0 +1,990 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>QRIS KANTIN SEHAT</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+:root {
+    --green: #000000;
+    --light-green: #000000;
+    --pale-green: #e9f9ef;
+    --white: #ffffff;
+}
+
+body {
+    background: #f0fff5;
+    color: #ffffff;
+}
+
+/* HEADER */
+
+header {
+    background: linear-gradient(135deg, #090e7b, #2f62da);
+    color: rgb(255, 255, 255);
+    padding: 20px;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 4px 15px #0002;
+}
+
+.logo {
+    font-size: 35px;
+    animation: bounce 2s infinite;
+}
+
+header h1 {
+    margin: 8px 0;
+    font-size: 28px;
+}
+
+header p {
+    font-size: 14px;
+}
+
+/* ANIMASI */
+
+@keyframes bounce {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-8px);
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(25px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes glow {
+    0%, 100% {
+        box-shadow: 0 0 10px #00000055;
+    }
+    50% {
+        box-shadow: 0 0 25px #ffbf00;
+    }
+}
+
+/* HALAMAN SAMBUTAN */
+
+.welcome {
+    min-height: 85vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 25px;
+    background:
+        radial-gradient(circle at top left, #b9f5cc, transparent 40%),
+        linear-gradient(135deg, #536bdf, #d6f9e3);
+}
+
+.welcome-box {
+    max-width: 650px;
+    width: 100%;
+    background: rgb(0, 28, 168);
+    padding: 40px 25px;
+    text-align: center;
+    border-radius: 25px;
+    box-shadow: 0 10px 35px #087f4520;
+    animation: fadeIn 1s;
+}
+
+.welcome-logo {
+    font-size: 70px;
+    margin-bottom: 15px;
+}
+
+.welcome-box h2 {
+    color: var(--green);
+    font-size: 30px;
+    margin-bottom: 15px;
+}
+
+.welcome-box p {
+    line-height: 1.7;
+    margin-bottom: 25px;
+}
+
+.start-btn {
+    background: var(--green);
+    color: rgb(252, 249, 249);
+    border: none;
+    padding: 15px 30px;
+    border-radius: 30px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    animation: glow 2s infinite;
+    transition: 0.3s;
+}
+
+.start-btn:hover {
+    background: #77a48d;
+    transform: scale(1.05);
+}
+
+/* KONTEN */
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+    padding: 25px 15px;
+}
+
+.section-title {
+    color: var(--green);
+    margin-bottom: 20px;
+    font-size: 25px;
+}
+
+/* PEMILIK */
+
+.owner {
+    background: white;
+    padding: 20px;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 30px;
+    box-shadow: 0 4px 15px #0000000d;
+}
+
+.owner img {
+    width: 85px;
+    height: 85px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid #23c160;
+}
+
+.owner-info h3 {
+    color: var(--green);
+    margin-bottom: 8px;
+}
+
+.owner-info p {
+    margin-bottom: 8px;
+    font-size: 14px;
+    color: #080606;
+}
+
+.owner a {
+    color: var(--green);
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.owner a:hover {
+    text-decoration: underline;
+}
+
+/* MENU */
+
+.menu {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+}
+
+.card {
+    background: rgb(3, 218, 234);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 5px 15px #00000012;
+    transition: 0.3s;
+    animation: fadeIn 0.8s;
+}
+
+.card:hover {
+    transform: translateY(-7px);
+    box-shadow: 0 10px 25px #087f4525;
+}
+
+.card img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+}
+
+.card-content {
+    padding: 18px;
+    text-align: center;
+}
+
+.card h3 {
+    margin-bottom: 10px;
+}
+
+.price {
+    color: var(--green);
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+.add-btn {
+    background: var(--green);
+    color: rgb(255, 255, 255);
+    border: none;
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.add-btn:hover {
+    background: #020604;
+}
+
+/* KERANJANG */
+
+.cart, .payment, .location {
+    background: rgb(119, 4, 4);
+    padding: 25px;
+    border-radius: 18px;
+    margin-top: 30px;
+    box-shadow: 0 5px 15px #0000000d;
+}
+
+.cart-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 15px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.quantity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.quantity button {
+    border: none;
+    background: #dff7e8;
+    color: var(--green);
+    padding: 7px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.total {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20px;
+    font-size: 21px;
+    font-weight: bold;
+    color: var(--green);
+}
+
+/* PEMBAYARAN */
+
+.payment {
+    text-align: center;
+}
+
+.payment h2 {
+    color: var(--green);
+    margin-bottom: 15px;
+}
+
+.qr {
+    width: 290px;
+    height: 340px;
+    margin: 20px auto;
+    border: 5px solid #e5e5e5;
+    border-radius: 15px;
+    padding: 5px;
+    background: white;
+}
+
+.qr img {
+    width: 270px;
+    height: 300px;
+    object-fit: contain;
+}
+
+.pay-btn {
+    background: var(--green);
+    color: white;
+    border: none;
+    width: 100%;
+    padding: 15px;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 15px;
+}
+
+.pay-btn:disabled {
+    background: #aaa;
+    cursor: not-allowed;
+}
+
+.demo-note {
+    background: #fff8dc;
+    color: #765b00;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    margin-top: 15px;
+}
+
+.success {
+    display: none;
+    background: #d9fbe5;
+    color: #082818;
+    padding: 22px;
+    margin-top: 20px;
+    border-radius: 12px;
+    font-size: 18px;
+    font-weight: bold;
+    animation: fadeIn 0.7s;
+}
+
+/* LOKASI */
+
+.location h2 {
+    color: var(--green);
+    margin-bottom: 15px;
+}
+
+.location p {
+    line-height: 1.7;
+    margin-bottom: 15px;
+}
+
+.map-btn {
+    display: inline-block;
+    background: var(--green);
+    color: rgb(254, 254, 254);
+    padding: 12px 20px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.map-btn:hover {
+    background: #065f35;
+}
+
+/* FOOTER */
+
+footer {
+    background: var(--green);
+    color: rgb(255, 255, 255);
+    text-align: center;
+    padding: 25px;
+    margin-top: 40px;
+    line-height: 1.8;
+}
+
+/* RESPONSIVE */
+
+@media(max-width: 600px) {
+    header h1 {
+        font-size: 22px;
+    }
+
+    .welcome-box h2 {
+        font-size: 24px;
+    }
+
+    .owner {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .cart-item {
+        flex-wrap: wrap;
+    }
+
+    .total {
+        font-size: 18px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+
+<header>
+    <div class="logo">🥗</div>
+    <h1>QRIS KANTIN SEHAT</h1>
+    <p>Sehat Makanannya, Mudah Pembayarannya!</p>
+</header>
+
+<!-- HALAMAN SAMBUTAN -->
+
+<section class="welcome" id="halamanSambutan">
+
+    <div class="welcome-box">
+
+        <div class="welcome-logo"></div>
+
+        <h2><marquee behavior="scroll" direction="right">SELAMAT DATANG</marquee></h2>
+
+        <p>
+            Selamat Datang Di
+            <b>KANTIN SEHAT</b>
+        </p>
+
+        <p>
+            Nikmati makanan dan minuman favorit anda yang,
+            sehat, dan terjangkau.
+            Belanja mudah, pembayaran praktis!
+        </p>
+
+        <button class="start-btn" onclick="masukToko()">
+            🛍️ MASUK KE TOKO
+        </button>
+
+    </div>
+
+</section>
+
+<!-- HALAMAN TOKO -->
+
+<main class="container" id="halamanToko" style="display:none">
+
+    <!-- INFORMASI PEMILIK -->
+
+    <section class="owner">
+
+        <a href="https://wa.me/6281234567890"
+           target="_blank">
+
+            <img src="https://fpk.walisongo.ac.id/wp-content/uploads/2017/12/lll_400x400.jpg"
+                 alt="Contact Owner">
+
+        </a>
+
+        <div class="owner-info">
+
+            <h3>👤 Contact Owner</h3>
+
+            <p>
+                📱 0812-4696-2010
+            </p>
+
+            <a href="https://wa.me/62812345678"
+               target="_blank">
+
+                💬 Hubungi melalui WhatsApp
+
+            </a>
+
+        </div>
+
+    </section>
+
+    <!-- MENU MAKANAN -->
+
+    <h2 class="section-title">
+        🍱 Menu Makanan & Minuman
+    </h2>
+
+    <section class="menu">
+
+        <!-- NASI CAMPUR -->
+
+        <div class="card">
+
+            <img
+                src="https://cdn0-production-images-kly.akamaized.net/2i5F6kMml4J0MRr6Hn92LmIT8NQ=/1200x675/smart/filters:quality(75):strip_icc():format(jpeg)/kly-media-production/medias/5014358/original/0800_1732092222-DALL__E_2024-11-20_15.31.31_-_A_plate_of_Indonesian_nasi_uduk__presented_in_a_healthy_and_appetizing_way._The_rice_is_white__fluffy__and_infused_with_coconut_milk__served_with_an_a.jpg"
+                alt="Nasi uduk">
+
+            <div class="card-content">
+
+                <h3>Nasi uduk</h3>
+
+                <p class="price">Rp10.000</p>
+
+                <button class="add-btn"
+                    onclick="tambahPesanan('Nasi uduk',10000)">
+
+                    + Tambah Pesanan
+
+                </button>
+
+            </div>
+
+        </div>
+
+        <div class="card">
+
+            <img
+                src="https://tse1.mm.bing.net/th/id/OIP.BB9MH4hSjjaxUira3xqLKAHaE7?r=0&rs=1&pid=ImgDetMain&o=7&rm=3"
+                alt="Mie Goreng">
+
+            <div class="card-content">
+
+                <h3>Mie Goreng</h3>
+
+                <p class="price">Rp10.000</p>
+
+                <button class="add-btn"
+                    onclick="tambahPesanan('Mie Goreng',10000)">
+
+                    + Tambah Pesanan
+
+                </button>
+
+            </div>
+
+        </div>
+
+        <!-- ES TEH -->
+
+        <div class="card">
+
+            <img
+                src="https://1.bp.blogspot.com/-CYJ8klQge3k/XoGScW6wkxI/AAAAAAAAOJ0/oXxS_7YS5uUTTwwGsJkhs9HauguuqicAQCLcBGAsYHQ/s1600/cover.jpg"
+                alt="Aqua Air Mineral">
+
+            <div class="card-content">
+
+                <h3>Aqua Air Mineral</h3>
+
+                <p class="price">Rp5.000</p>
+
+                <button class="add-btn"
+                    onclick="tambahPesanan('Aqua Air Mineral',5000)">
+
+                    + Tambah Pesanan
+
+                </button>
+
+            </div>
+
+        </div>
+
+        <div class="card">
+
+            <img
+                src="https://i.pinimg.com/236x/5c/f5/e4/5cf5e4e7e3286ab3cdbf7a489ff48795.jpg"
+                alt="Jus Alpokado">
+
+            <div class="card-content">
+
+                <h3>Jus Alpokado</h3>
+
+                <p class="price">Rp7.000</p>
+
+                <button class="add-btn"
+                    onclick="tambahPesanan('Jus Alpokado',5000)">
+
+                    + Tambah Pesanan
+
+                </button>
+
+            </div>
+
+        </div>
+
+        <!-- GORENGAN -->
+
+        <div class="card">
+
+            <img
+                src="https://img-global.cpcdn.com/recipes/311d8e0f24ed7a86/1200x630cq70/photo.jpg"
+                alt="Gorengan">
+
+            <div class="card-content">
+
+                <h3>Gorengan</h3>
+
+                <p class="price">Rp1.000 / biji</p>
+
+                <button class="add-btn"
+                    onclick="tambahPesanan('Gorengan',1000)">
+
+                    + Tambah Pesanan
+
+                </button>
+
+            </div>
+
+        </div>
+
+        <!-- JAJANAN -->
+
+        <div class="card">
+
+            <img
+                src="https://radartv.disway.id/upload/d6e18e01af4d2699d1915a89cbc25aae.jpg"
+                alt="Jajanan">
+
+            <div class="card-content">
+
+                <h3>Jajanan</h3>
+
+                <p class="price">Rp2.000</p>
+
+                <button class="add-btn"
+                    onclick="tambahPesanan('Jajanan',2000)">
+
+                    + Tambah Pesanan
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- KERANJANG -->
+
+    <section class="cart">
+
+        <h2 class="section-title">
+            🛒 Keranjang Pesanan
+        </h2>
+
+        <div id="daftarPesanan">
+            <p>Belum ada pesanan.</p>
+        </div>
+
+        <div class="total">
+            <span>Total:</span>
+            <span id="totalHarga">Rp0</span>
+        </div>
+
+    </section>
+
+    <!-- PEMBAYARAN QRIS -->
+
+    <section class="payment">
+
+        <h2>💳 Pembayaran QRIS</h2>
+
+        <p>
+            Scan kode QRIS berikut menggunakan
+            aplikasi pembayaran yang mendukung QRIS.
+        </p>
+
+        <div class="qr">
+
+            <img src="WhatsApp Image 2026-11-24 at 15.39.04.jpeg"
+                 id="qrImage"
+                 alt="Kode QRIS Kantin Sehat">
+
+        </div>
+
+        <p><b>Total Pembayaran:</b></p>
+
+        <h2 id="totalQR">Rp0</h2>
+
+        <p class="demo-note">
+            setelah melakukan pembayaran,
+            tekan tombol di bawah untuk
+            konfirmasi pembayaran.
+        </p>
+
+        <button class="pay-btn"
+                id="tombolBayar"
+                onclick="konfirmasiPembayaran()"
+                disabled>
+
+            SAYA SUDAH MEMBAYAR
+
+        </button>
+
+        <div class="success" id="pesanBerhasil">
+
+            ✅ PEMBAYARAN BERHASIL!<br><br>
+
+            Mohon ditunggu pesanannya ya! 😊
+
+        </div>
+
+    </section>
+
+    <!-- LOKASI -->
+
+    <section class="location">
+
+        <h2>📍 Location</h2>
+
+        <p>
+            Makanan dan minuman dibuat di tempat
+            produksi Kantin Sehat.
+        </p>
+
+        <p>
+            <b>Alamat:</b><br>
+            Ganti dengan alamat kantin atau tempat
+            pembuatan makanan kamu.
+        </p>
+
+        <a class="map-btn"
+           href="https://www.google.com/maps/search/?api=1&query=Kantin+Sehat+Mataram"
+           target="_blank">
+
+            🗺️ Buka Lokasi di Google Maps
+
+        </a>
+
+    </section>
+
+</main>
+
+<!-- FOOTER -->
+
+<footer>
+
+    <h3>🥗 QRIS Kantin Sehat</h3>
+
+    <p>Makanan Sehat, Tubuh Kuat!</p>
+
+    <p>© 2026 QRIS KANTIN SEHAT</p>
+
+</footer>
+
+<script>
+
+// ===============================
+// HALAMAN SAMBUTAN
+// ===============================
+
+function masukToko() {
+
+    document.getElementById("halamanSambutan")
+        .style.display = "none";
+
+    document.getElementById("halamanToko")
+        .style.display = "block";
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+}
+
+
+// ===============================
+// DATA PESANAN
+// ===============================
+
+let pesanan = {};
+
+
+// ===============================
+// FORMAT RUPIAH
+// ===============================
+
+function formatRupiah(angka) {
+
+    return "Rp" + angka.toLocaleString("id-ID");
+
+}
+
+
+// ===============================
+// TAMBAH PESANAN
+// ===============================
+
+function tambahPesanan(nama, harga) {
+
+    if (pesanan[nama]) {
+
+        pesanan[nama].jumlah++;
+
+    } else {
+
+        pesanan[nama] = {
+            harga: harga,
+            jumlah: 1
+        };
+
+    }
+
+    tampilkanPesanan();
+
+}
+
+
+// ===============================
+// KURANGI PESANAN
+// ===============================
+
+function kurangiPesanan(nama) {
+
+    if (!pesanan[nama]) return;
+
+    pesanan[nama].jumlah--;
+
+    if (pesanan[nama].jumlah <= 0) {
+
+        delete pesanan[nama];
+
+    }
+
+    tampilkanPesanan();
+
+}
+
+
+// ===============================
+// TAMPILKAN KERANJANG
+// ===============================
+
+function tampilkanPesanan() {
+
+    const daftar =
+        document.getElementById("daftarPesanan");
+
+    let total = 0;
+
+    daftar.innerHTML = "";
+
+    for (let nama in pesanan) {
+
+        const item = pesanan[nama];
+
+        const subtotal =
+            item.harga * item.jumlah;
+
+        total += subtotal;
+
+        daftar.innerHTML += `
+            <div class="cart-item">
+
+                <div>
+                    <b>${nama}</b><br>
+                    ${formatRupiah(item.harga)}
+                    x ${item.jumlah}
+                </div>
+
+                <div class="quantity">
+
+                    <button
+                        onclick="kurangiPesanan('${nama}')">
+                        −
+                    </button>
+
+                    <b>${item.jumlah}</b>
+
+                    <button
+                        onclick="tambahPesanan('${nama}',${item.harga})">
+                        +
+                    </button>
+
+                </div>
+
+                <b>${formatRupiah(subtotal)}</b>
+
+            </div>
+        `;
+
+    }
+
+    if (Object.keys(pesanan).length === 0) {
+
+        daftar.innerHTML =
+            "<p>Belum ada pesanan.</p>";
+
+    }
+
+    document.getElementById("totalHarga")
+        .innerText = formatRupiah(total);
+
+    document.getElementById("totalQR")
+        .innerText = formatRupiah(total);
+
+    document.getElementById("tombolBayar")
+        .disabled = total === 0;
+
+    // Reset pesan berhasil ketika pesanan berubah
+
+    document.getElementById("pesanBerhasil")
+        .style.display = "none";
+
+    document.getElementById("tombolBayar")
+        .innerText = "SAYA SUDAH MEMBAYAR";
+
+}
+
+
+// ===============================
+// SIMULASI KONFIRMASI QRIS
+// ===============================
+
+function konfirmasiPembayaran() {
+
+    if (Object.keys(pesanan).length === 0) {
+
+        alert("Silakan pilih makanan terlebih dahulu!");
+
+        return;
+
+    }
+
+    const yakin = confirm(
+        "Apakah Anda sudah melakukan pembayaran QRIS?"
+    );
+
+    if (!yakin) return;
+
+    const tombol =
+        document.getElementById("tombolBayar");
+
+    tombol.disabled = true;
+
+    tombol.innerText =
+        "MEMERIKSA PEMBAYARAN...";
+
+    // SIMULASI
+    // Bukan pemeriksaan uang masuk sungguhan.
+    // Untuk QRIS asli, hubungkan ke server penyedia QRIS.
+
+    setTimeout(function() {
+
+        document.getElementById("pesanBerhasil")
+            .style.display = "block";
+
+        tombol.innerText =
+            "PEMBAYARAN BERHASIL";
+
+        alert(
+            "Pembayaran berhasil, mohon ditunggu pesanannya ya!"
+        );
+
+    }, 2000);
+
+}
+
+</script>
+
+</body>
+</html>
