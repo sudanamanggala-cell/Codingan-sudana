@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Petualangan Luar Angkasa: Mengenal Tata Surya dalam Dunia 3D</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js untuk Simulasi 3D -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Inter & Space Grotesk -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; background-color: #030612;
+            font-family: 'Inter', sans-serif; color: #f8fafc;
+        }
+        h1, h2, h3, .font-space { font-family: 'Space Grotesk', sans-serif; }
+        #solar-canvas {
+            position: fixed; inset: 0; width: 100%; height: 100%;
+            display: block; z-index: 1; cursor: grab;
+        }
+        #solar-canvas:active { cursor: grabbing; }
+        .glass-panel {
+            background: rgba(10, 17, 40, 0.86);
+            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(125, 211, 252, 0.28);
+            box-shadow: 0 12px 45px rgba(0, 0, 0, 0.7);
+        }
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 8px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.55); border-radius: 8px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.9); }
+        .tab-active {
+            background: linear-gradient(135deg, #2563eb, #7c3aed) !important;
+            color: #fff !important; border-color: rgba(196, 181, 253, 0.7) !important;
+            box-shadow: 0 0 16px rgba(99, 102, 241, 0.55);
+        }
+        /* Mode geser ke kiri saat planet diklik agar planet terlihat jelas di kanan */
+        .drawer-shifted-left {
+            left: 1rem !important;
+            transform: translate(0, -50%) !important;
+            width: min(90vw, 370px) !important;
+            max-height: 75vh !important;
+        }
+        @media (max-width: 640px) {
+            .drawer-shifted-left {
+                top: auto !important;
+                bottom: 4.2rem !important;
+                left: 0.75rem !important;
+                right: 0.75rem !important;
+                width: auto !important;
+                transform: none !important;
+                max-height: 38vh !important;
+            }
+        }
+    </style>
+</head>
+<body class="relative">
+
+    <!-- Canvas 3D Tata Surya -->
+    <canvas id="solar-canvas"></canvas>
+
+    <!-- Header Atas -->
+    <header class="fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <!-- Logo & Judul -->
+        <div class="glass-panel rounded-2xl px-3.5 py-2 pointer-events-auto flex items-center gap-3 max-w-full">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-950 via-purple-900 to-sky-900 border border-sky-400/40 flex items-center justify-center shadow-lg shrink-0">
+                <svg viewBox="0 0 64 64" class="w-9 h-9">
+                    <defs>
+                        <linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#fbbf24"/>
+                            <stop offset="50%" stop-color="#f472b6"/>
+                            <stop offset="100%" stop-color="#38bdf8"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="32" cy="32" rx="26" ry="10" transform="rotate(-25 32 32)" fill="none" stroke="url(#logoGrad)" stroke-width="3"/>
+                    <circle cx="32" cy="32" r="13" fill="url(#logoGrad)"/>
+                    <circle cx="27" cy="28" r="3" fill="#fff" opacity="0.55"/>
+                    <circle cx="52" cy="18" r="3.5" fill="#fde047"/>
+                    <path d="M12 14 L13.5 18 L17.5 19.5 L13.5 21 L12 25 L10.5 21 L6.5 19.5 L10.5 18 Z" fill="#e0f2fe"/>
+                </svg>
+            </div>
+            <div class="min-w-0">
+                <h1 class="text-sm sm:text-base font-bold leading-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-sky-200 to-purple-200 truncate">
+                    Petualangan Luar Angkasa
+                </h1>
+                <p class="text-[11px] text-sky-200/90 truncate">Mengenal Tata Surya dalam Dunia 3D</p>
+            </div>
+        </div>
+
+        <!-- Tombol Navigasi & Menu Rumah -->
+        <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto relative">
+            <button id="btn-home-menu" title="Buka Daftar Isi / Menu Bab" class="glass-panel bg-gradient-to-r from-indigo-600/85 to-purple-600/85 hover:from-indigo-500 hover:to-purple-500 transition px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-lg">
+                <span class="text-base leading-none">🏠</span>
+                <span class="hidden sm:inline">Menu Bab</span>
+            </button>
+            <button id="btn-toggle-orbits" class="glass-panel hover:bg-sky-600/50 transition px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+                🛸 <span class="hidden sm:inline">Orbit: ON</span>
+            </button>
+            <button id="btn-toggle-play" class="glass-panel hover:bg-sky-600/50 transition px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+                <span id="play-icon">⏸️</span> <span id="play-text" class="hidden sm:inline">Jeda</span>
+            </button>
+            <button id="btn-toggle-drawer" class="glass-panel bg-sky-600/75 hover:bg-sky-500 transition px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer">
+                📖 <span id="drawer-btn-text">Sembunyikan</span>
+            </button>
+
+            <!-- Dropdown Menu Daftar Isi (Tersembunyi di Ikon Rumah) -->
+            <div id="home-menu-dropdown" class="hidden absolute right-0 top-12 w-72 glass-panel rounded-2xl p-2.5 border border-sky-400/40 shadow-2xl z-40 space-y-1.5">
+                <div class="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-300 border-b border-white/10">
+                    Daftar Isi E-Modul
+                </div>
+                <button data-tab="beranda" class="tab-btn w-full text-left px-3 py-2 rounded-xl text-xs font-bold border border-white/10 bg-white/5 hover:bg-indigo-600/60 transition cursor-pointer">
+                    🏠 Beranda & Identitas
+                </button>
+                <button data-tab="bab1" class="tab-btn w-full text-left px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 hover:bg-indigo-600/60 transition cursor-pointer">
+                    BAB I – Mengenal Tata Surya
+                </button>
+                <button data-tab="bab2" class="tab-btn w-full text-left px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 hover:bg-amber-600/60 transition cursor-pointer">
+                    BAB II – Mengenal Matahari
+                </button>
+                <button data-tab="bab3" class="tab-btn w-full text-left px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 hover:bg-sky-600/60 transition cursor-pointer">
+                    BAB III – Delapan Planet
+                </button>
+                <button data-tab="bab4" class="tab-btn w-full text-left px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 hover:bg-purple-600/60 transition cursor-pointer">
+                    BAB IV – Bulan, Asteroid & Komet
+                </button>
+                <button data-tab="bab5" class="tab-btn w-full text-left px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 hover:bg-emerald-600/60 transition cursor-pointer">
+                    BAB V – Misi Penjelajah & Evaluasi
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Panel Utama E-Modul (Mengambang Pas di Tengah Layar) -->
+    <main id="module-drawer" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[94vw] sm:w-[86vw] md:w-[680px] lg:w-[740px] max-h-[75vh] z-20 glass-panel rounded-3xl flex flex-col overflow-hidden transition-all duration-300 opacity-100 scale-100 border border-sky-400/35">
+        <!-- Header Mini Panel -->
+        <div class="px-4 py-2.5 border-b border-white/10 bg-gradient-to-r from-indigo-950/85 via-slate-900/75 to-purple-950/85 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 text-xs font-bold text-sky-200 truncate">
+                <span>🪐</span>
+                <span id="current-chapter-title" class="truncate">Beranda & Identitas Pembelajaran</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btn-close-planet-view" onclick="closePlanetFocus()" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/25 hover:bg-amber-500/45 border border-amber-300/40 text-[11px] font-bold text-amber-200 transition cursor-pointer" title="Tutup tampilan planet dan kembalikan materi ke tengah">
+                    ↩ Tutup Planet
+                </button>
+                <button id="btn-close-panel" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-rose-500/75 text-xs flex items-center justify-center transition cursor-pointer" title="Tutup sementara untuk melihat 3D">✕</button>
+            </div>
+        </div>
+
+        <!-- Banner Detail Planet Saat Difokuskan (Tampil Saat Planet Diklik) -->
+        <div id="planet-focus-banner" class="hidden px-4 py-3 bg-gradient-to-r from-sky-950/90 via-indigo-950/90 to-purple-950/90 border-b border-sky-400/35 shrink-0">
+            <!-- Diisi otomatis saat planet diklik -->
+        </div>
+
+        <!-- Konten Bab (Scrollable) -->
+        <div id="module-content" class="p-4 sm:p-6 overflow-y-auto custom-scroll flex-1 space-y-4 text-sm leading-relaxed">
+            <!-- Diisi otomatis oleh JavaScript -->
+        </div>
+
+        <!-- Footer Kontrol Kecepatan Simulasi -->
+        <div class="px-4 py-2.5 border-t border-white/10 bg-black/35 flex items-center justify-between gap-3 shrink-0">
+            <span class="text-[11px] font-medium text-sky-200 whitespace-nowrap">Kecepatan Simulasi 3D</span>
+            <input id="speed-slider" type="range" min="0" max="3" step="0.1" value="1" class="w-full accent-sky-400 cursor-pointer h-1.5">
+            <span id="speed-value" class="text-[11px] font-bold text-amber-300 w-8 text-right">1.0x</span>
+        </div>
+    </main>
+
+    <!-- Navigasi Fokus Objek 3D (Bawah Tengah) -->
+    <nav class="fixed bottom-2.5 left-3 right-3 z-20 pointer-events-none flex justify-center">
+        <div class="glass-panel rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto max-w-full pointer-events-auto custom-scroll">
+            <button data-target="overview" class="obj-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap bg-blue-600/80 text-white cursor-pointer">🌌 Semua</button>
+            <button data-target="sun" class="obj-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap hover:bg-white/15 text-amber-300 cursor-pointer">☀️ Matahari</button>
+            <button data-target="mercury" class="obj-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap hover:bg-white/15 text-slate-200 cursor-pointer">Merkurius</button>
+            <button data-target="venus" class="obj-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap hover:bg-white/15 text-yellow-200 cursor-pointer">Venus</button>
+            <button data-target="earth" class="obj-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap hover:bg-white/15 text-sky-300 cursor-pointer">🌍 Bumi</button>
+            <button data-target="moon" class="obj-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap hover:bg-white/15 text-slate-100 cursor-pointer">🌙 Bulan</button>
+            <button data-target="mars" class="obj-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap hover:bg-white/15 text-red-300 cursor-pointer">Mars</button>
+            <button data-target="jupiter" class="obj-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap hover:bg-white/15 text-orange-300 cursor-pointer">Jupiter</button>
+            <button data-target="saturn" class="obj-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap hover:bg-white/15 text-amber-200 cursor-pointer">🪐 Saturnus</button>
+            <button data-target="uranus" class="obj-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap hover:bg-white/15 text-cyan-200 cursor-pointer">Uranus</button>
+            <button data-target="neptune" class="obj-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap hover:bg-white/15 text-indigo-300 cursor-pointer">Neptunus</button>
+        </div>
+    </nav>
+
+    <script>
+        /* =========================================================
+           ASET ILUSTRASI SVG BERWARNA (TIAP BAB)
+        ========================================================= */
+        const svgIcons = {
+            solarSystem: `<svg viewBox="0 0 360 110" class="w-full h-28 rounded-2xl bg-gradient-to-r from-indigo-950 via-slate-900 to-purple-950 border border-sky-400/30">
+                <circle cx="30" cy="55" r="24" fill="#fbbf24" opacity="0.9"/><circle cx="30" cy="55" r="30" fill="#f59e0b" opacity="0.25"/>
+                <circle cx="80" cy="55" r="5" fill="#9ca3af"/><circle cx="105" cy="55" r="8" fill="#fde047"/>
+                <circle cx="135" cy="55" r="9" fill="#3b82f6"/><circle cx="165" cy="55" r="7" fill="#ef4444"/>
+                <circle cx="205" cy="55" r="18" fill="#f97316"/>
+                <g transform="translate(260,55)"><ellipse cx="0" cy="0" rx="24" ry="7" fill="none" stroke="#fde68a" stroke-width="3"/><circle cx="0" cy="0" r="13" fill="#fcd34d"/></g>
+                <circle cx="310" cy="55" r="10" fill="#22d3ee"/><circle cx="340" cy="55" r="9" fill="#6366f1"/>
+            </svg>`,
+            sun: `<svg viewBox="0 0 360 110" class="w-full h-28 rounded-2xl bg-gradient-to-r from-amber-950 via-orange-950 to-slate-950 border border-amber-400/30">
+                <circle cx="90" cy="55" r="42" fill="#f59e0b" opacity="0.3"/><circle cx="90" cy="55" r="32" fill="#fbbf24"/>
+                <path d="M140 55 L175 55 M135 35 L168 25 M135 75 L168 85" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+                <text x="188" y="48" fill="#fde68a" font-size="13" font-weight="bold">Suhu Permukaan ±5.500°C</text>
+                <text x="188" y="68" fill="#fed7aa" font-size="11">Sumber cahaya &amp; energi utama Bumi</text>
+            </svg>`,
+            celestial: `<svg viewBox="0 0 360 110" class="w-full h-28 rounded-2xl bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 border border-purple-400/30">
+                <circle cx="65" cy="52" r="22" fill="#cbd5e1"/><circle cx="57" cy="45" r="4" fill="#94a3b8"/><circle cx="74" cy="60" r="5" fill="#94a3b8"/>
+                <text x="48" y="96" fill="#e2e8f0" font-size="11" font-weight="bold">Bulan</text>
+                <path d="M155 45 L172 36 L192 44 L188 64 L168 70 L150 60 Z" fill="#78716c" stroke="#a8a29e"/>
+                <text x="148" y="96" fill="#e2e8f0" font-size="11" font-weight="bold">Asteroid</text>
+                <path d="M245 45 Q295 30 340 20 Q300 50 250 60 Z" fill="#38bdf8" opacity="0.6"/>
+                <circle cx="246" cy="53" r="10" fill="#e0f2fe"/>
+                <text x="260" y="96" fill="#e2e8f0" font-size="11" font-weight="bold">Komet</text>
+            </svg>`,
+            astronaut: `<svg viewBox="0 0 360 110" class="w-full h-28 rounded-2xl bg-gradient-to-r from-blue-950 via-indigo-950 to-purple-950 border border-sky-400/30">
+                <circle cx="290" cy="80" r="55" fill="#2563eb"/><path d="M250 55 Q275 40 295 65 Q315 50 330 75" stroke="#4ade80" stroke-width="10" fill="none" stroke-linecap="round"/>
+                <g transform="translate(80,22) rotate(25)">
+                    <ellipse cx="20" cy="30" rx="11" ry="24" fill="#f8fafc"/>
+                    <circle cx="20" cy="24" r="5" fill="#38bdf8"/>
+                    <path d="M10 42 L2 52 L14 48 Z" fill="#ef4444"/><path d="M30 42 L38 52 L26 48 Z" fill="#ef4444"/>
+                    <path d="M15 54 L20 68 L25 54 Z" fill="#fbbf24"/>
+                </g>
+                <circle cx="170" cy="25" r="2" fill="#fff"/><circle cx="210" cy="40" r="1.5" fill="#fde68a"/><circle cx="40" cy="70" r="2" fill="#fff"/>
+                <text x="150" y="65" fill="#bae6fd" font-size="13" font-weight="bold">Misi Penjelajah</text>
+                <text x="150" y="82" fill="#e2e8f0" font-size="10">Jaga Bumi, Rumah Kita!</text>
+            </svg>`
+        };
+
+        /* =========================================================
+           DATA PERMAINAN & EVALUASI
+        ========================================================= */
+        const correctOrder = ["Merkurius", "Venus", "Bumi", "Mars", "Jupiter", "Saturnus", "Uranus", "Neptunus"];
+        let userPlanetOrder = [];
+
+        const evalMCQ = [
+            { q: "1. Pusat dari sistem tata surya kita adalah...", opts: ["Bumi", "Matahari", "Bulan", "Jupiter"], a: 1 },
+            { q: "2. Planet yang letaknya paling dekat dengan Matahari adalah...", opts: ["Venus", "Merkurius", "Mars", "Bumi"], a: 1 },
+            { q: "3. Planet yang dijuluki sebagai Planet Merah adalah...", opts: ["Mars", "Venus", "Jupiter", "Saturnus"], a: 0 },
+            { q: "4. Planet terbesar di dalam sistem tata surya adalah...", opts: ["Saturnus", "Neptunus", "Uranus", "Jupiter"], a: 3 },
+            { q: "5. Planet yang terkenal dengan cincin es dan batuannya yang indah adalah...", opts: ["Mars", "Saturnus", "Bumi", "Merkurius"], a: 1 },
+            { q: "6. Satelit alami yang selalu mengelilingi Bumi adalah...", opts: ["Komet", "Asteroid", "Bulan", "Meteor"], a: 2 },
+            { q: "7. Benda langit berekor bercahaya yang terbentuk dari es dan debu disebut...", opts: ["Komet", "Planet", "Asteroid", "Bintang"], a: 0 },
+            { q: "8. Batuan luar angkasa yang terbakar habis di atmosfer Bumi disebut...", opts: ["Meteorit", "Meteor", "Komet", "Satelit"], a: 1 },
+            { q: "9. Planet yang memiliki sumbu rotasi sangat miring sehingga tampak menggelinding adalah...", opts: ["Neptunus", "Uranus", "Venus", "Mars"], a: 1 },
+            { q: "10. Orang yang bertugas menjelajahi luar angkasa dengan pesawat ruang angkasa disebut...", opts: ["Pilot", "Astronaut", "Nakhoda", "Masinis"], a: 1 }
+        ];
+
+        const evalMatch = [
+            { clue: "Planet tempat tinggal manusia", ans: "Bumi" },
+            { clue: "Planet dengan atmosfer tebal & terpanas", ans: "Venus" },
+            { clue: "Planet terjauh dari Matahari", ans: "Neptunus" },
+            { clue: "Wilayah batuan di antara Mars & Jupiter", ans: "Sabuk Asteroid" },
+            { clue: "Alat buatan manusia yang mengorbit Bumi", ans: "Satelit Buatan" }
+        ];
+
+        const evalTF = [
+            { q: "1. Matahari adalah sebuah bintang yang memancarkan cahaya sendiri.", a: true },
+            { q: "2. Bulan menghasilkan cahayanya sendiri seperti Matahari.", a: false },
+            { q: "3. Meteorit adalah batuan luar angkasa yang berhasil sampai ke permukaan Bumi.", a: true },
+            { q: "4. Semua planet di tata surya memiliki ukuran yang sama persis.", a: false },
+            { q: "5. Menjaga lingkungan Bumi adalah tanggung jawab kita bersama.", a: true }
+        ];
+
+        /* =========================================================
+           DATA DETAIL OBJEK LANGIT SAAT DIKLIK (GESER KIRI & TUTUP)
+        ========================================================= */
+        const celestialDetails = {
+            sun: {
+                name: "Matahari (Bintang Pusat)",
+                badge: "Bintang Terbesar di Tata Surya",
+                color: "#fbbf24",
+                desc: "Bola gas panas raksasa (hidrogen & helium) dengan suhu permukaan sekitar 5.500°C yang menjadi pusat gravitasi dan sumber cahaya serta energi utama bagi seluruh tata surya.",
+                fact: "Diameter Matahari sekitar 109 kali diameter Bumi dan menyumbang 99,86% massa tata surya."
+            },
+            mercury: {
+                name: "Merkurius",
+                badge: "Planet ke-1 dari Matahari",
+                color: "#9ca3af",
+                desc: "Planet terkecil dan paling dekat dengan Matahari. Permukaannya penuh kawah seperti Bulan dan tidak memiliki atmosfer tebal untuk menahan panas.",
+                fact: "Suhu siang harinya bisa mencapai ±430°C, namun malam harinya turun drastis hingga -180°C."
+            },
+            venus: {
+                name: "Venus",
+                badge: "Planet ke-2 dari Matahari",
+                color: "#fde047",
+                desc: "Dikenal sebagai Bintang Kejora atau Bintang Fajar. Memiliki atmosfer sangat tebal dari gas karbon dioksida yang memerangkap panas sehingga menjadi planet terpanas.",
+                fact: "Suhu permukaannya mencapai sekitar 465°C—lebih panas daripada Merkurius!"
+            },
+            earth: {
+                name: "Bumi",
+                badge: "Planet ke-3 • Rumah Kita",
+                color: "#38bdf8",
+                desc: "Satu-satunya planet yang diketahui mendukung kehidupan. Sekitar 70% permukaannya tertutup lautan air cair dan dilindungi atmosfer kaya oksigen serta lapisan ozon.",
+                fact: "Bumi memiliki satu satelit alami yaitu Bulan dan kemiringan sumbu sekitar 23,5° yang memicu musim."
+            },
+            moon: {
+                name: "Bulan",
+                badge: "Satelit Alami Bumi",
+                color: "#cbd5e1",
+                desc: "Benda langit berbatu dan berkawah yang selalu mengelilingi Bumi. Bulan tidak memancarkan cahaya sendiri, melainkan memantulkan cahaya Matahari.",
+                fact: "Gravitasi Bulan memengaruhi terjadinya pasang surut air laut di Bumi."
+            },
+            mars: {
+                name: "Mars",
+                badge: "Planet ke-4 • Planet Merah",
+                color: "#f87171",
+                desc: "Dijuluki Planet Merah karena permukaan dan debunya kaya akan oksida besi (karat). Memiliki gunung berapi raksasa Olympus Mons dan lembah ngarai yang sangat luas.",
+                fact: "Mars memiliki dua bulan kecil bernama Phobos dan Deimos."
+            },
+            jupiter: {
+                name: "Jupiter",
+                badge: "Planet ke-5 • Planet Terbesar",
+                color: "#fb923c",
+                desc: "Planet raksasa gas terbesar di tata surya dengan pita awan warna-warni dan badai raksasa abadi bernama Bintik Merah Raksasa.",
+                fact: "Ukurannya sangat besar sehingga lebih dari 1.300 Bumi bisa muat di dalamnya."
+            },
+            saturn: {
+                name: "Saturnus",
+                badge: "Planet ke-6 • Cincin Spektakuler",
+                color: "#fde68a",
+                desc: "Planet raksasa gas yang terkenal dengan sistem cincinnya yang luas dan indah, tersusun dari miliaran bongkahan es, batu, dan debu.",
+                fact: "Kepadatan rata-rata Saturnus sangat rendah, bahkan lebih ringan daripada air."
+            },
+            uranus: {
+                name: "Uranus",
+                badge: "Planet ke-7 • Raksasa Es",
+                color: "#67e8f9",
+                desc: "Planet raksasa es berwarna biru kehijauan karena kandungan gas metana di atmosfernya. Sumbu rotasinya sangat miring hingga tampak menggelinding di orbitnya.",
+                fact: "Kemiringan sumbu Uranus mencapai sekitar 98 derajat."
+            },
+            neptune: {
+                name: "Neptunus",
+                badge: "Planet ke-8 • Terjauh dari Matahari",
+                color: "#818cf8",
+                desc: "Planet terjauh dari Matahari yang berwarna biru tua pekat, dingin, dan memiliki angin badai tercepat di tata surya.",
+                fact: "Kecepatan angin di Neptunus dapat melampaui 2.000 km/jam."
+            }
+        };
+
+        let savedMainContentHTML = '';
+        let savedChapterTitle = '';
+        let isPlanetFocused = false;
+
+        function createPlanetPreviewSVG(key, color) {
+            const hasRing = key === 'saturn';
+            return `
+                <svg viewBox="0 0 90 90" class="w-16 h-16 shrink-0 rounded-2xl bg-slate-950/90 border border-white/15 p-1">
+                    <circle cx="45" cy="45" r="24" fill="${color}"/>
+                    <circle cx="37" cy="36" r="6" fill="#ffffff" opacity="0.28"/>
+                    ${hasRing ? `<ellipse cx="45" cy="45" rx="40" ry="11" transform="rotate(-22 45 45)" fill="none" stroke="#fef08a" stroke-width="4" opacity="0.85"/>` : ''}
+                </svg>
+            `;
+        }
+
+        function applyPlanetFocusUI(key) {
+            const info = celestialDetails[key];
+            const drawer = document.getElementById('module-drawer');
+            const banner = document.getElementById('planet-focus-banner');
+            const closePlanetBtn = document.getElementById('btn-close-planet-view');
+            const titleEl = document.getElementById('current-chapter-title');
+
+            if (!info || key === 'overview') {
+                closePlanetFocus();
+                return;
+            }
+
+            if (!drawerOpen) toggleDrawer(true);
+
+            if (!isPlanetFocused) {
+                savedMainContentHTML = contentEl.innerHTML;
+                savedChapterTitle = titleEl ? titleEl.textContent : 'Beranda & Identitas Pembelajaran';
+                isPlanetFocused = true;
+            }
+
+            // Geser panel materi ke kiri agar objek 3D terlihat jelas di sisi kanan
+            drawer.classList.add('drawer-shifted-left');
+            closePlanetBtn.classList.remove('hidden');
+            banner.classList.remove('hidden');
+            if (titleEl) titleEl.textContent = `Fokus Objek: ${info.name}`;
+
+            banner.innerHTML = `
+                <div class="flex items-start gap-3">
+                    ${createPlanetPreviewSVG(key, info.color)}
+                    <div class="min-w-0 flex-1">
+                        <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-400/20 text-sky-200 border border-sky-300/30 mb-1">${info.badge}</span>
+                        <h3 class="text-sm font-bold text-white leading-snug">${info.name}</h3>
+                        <p class="text-[11px] text-amber-200/95 mt-0.5">💡 ${info.fact}</p>
+                    </div>
+                </div>
+            `;
+
+            contentEl.innerHTML = `
+                <div class="space-y-3">
+                    <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
+                        <h4 class="text-xs font-bold text-sky-300">Penjelasan Karakteristik</h4>
+                        <p class="text-xs text-slate-200 leading-relaxed">${info.desc}</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-indigo-500/15 border border-indigo-400/25 text-[11px] text-sky-100">
+                        🖱️ <strong>Tips 3D:</strong> Geser layar untuk memutar sudut pandang, gunakan scroll/cubit untuk memperbesar, atau klik tombol <strong>↩ Tutup Planet</strong> untuk mengembalikan materi ke posisi semula.
+                    </div>
+                </div>
+            `;
+            contentEl.scrollTop = 0;
+        }
+
+        function closePlanetFocus() {
+            const drawer = document.getElementById('module-drawer');
+            const banner = document.getElementById('planet-focus-banner');
+            const closePlanetBtn = document.getElementById('btn-close-planet-view');
+            const titleEl = document.getElementById('current-chapter-title');
+
+            drawer.classList.remove('drawer-shifted-left');
+            closePlanetBtn.classList.add('hidden');
+            banner.classList.add('hidden');
+            banner.innerHTML = '';
+
+            if (isPlanetFocused) {
+                contentEl.innerHTML = savedMainContentHTML;
+                if (titleEl && savedChapterTitle) titleEl.textContent = savedChapterTitle;
+                isPlanetFocused = false;
+                if (document.getElementById('order-pool') && userPlanetOrder.length === 0) {
+                    initOrderGame();
+                }
+            }
+
+            focusedKey = 'overview';
+            desiredDist = 72;
+            document.querySelectorAll('.obj-btn').forEach(b => {
+                const isAll = b.dataset.target === 'overview';
+                b.classList.toggle('bg-blue-600/80', isAll);
+                b.classList.toggle('text-white', isAll);
+            });
+        }
+
+        /* =========================================================
+           RENDER KONTEN SETIAP TAB
+        ========================================================= */
+        const contentEl = document.getElementById('module-content');
+        const chapterTitles = {
+            beranda: 'Beranda & Identitas Pembelajaran',
+            bab1: 'BAB I – Petualangan Dimulai: Mengenal Tata Surya',
+            bab2: 'BAB II – Sang Bintang: Mengenal Matahari',
+            bab3: 'BAB III – Dunia Planet: Mengenal Delapan Planet',
+            bab4: 'BAB IV – Benda Langit Lainnya: Bulan, Asteroid & Komet',
+            bab5: 'BAB V – Misi Penjelajah & Evaluasi Akhir'
+        };
+
+        function renderTab(tab) {
+            isPlanetFocused = false;
+            document.getElementById('module-drawer').classList.remove('drawer-shifted-left');
+            document.getElementById('planet-focus-banner').classList.add('hidden');
+            document.getElementById('btn-close-planet-view').classList.add('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.classList.toggle('tab-active', b.dataset.tab === tab);
+            });
+            const titleEl = document.getElementById('current-chapter-title');
+            if (titleEl && chapterTitles[tab]) titleEl.textContent = chapterTitles[tab];
+
+            if (!drawerOpen) toggleDrawer(true);
+            const homeDropdown = document.getElementById('home-menu-dropdown');
+            if (homeDropdown) homeDropdown.classList.add('hidden');
+
+            if (tab === 'beranda') {
+                focus3D('overview');
+                contentEl.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="rounded-2xl p-4 bg-gradient-to-br from-indigo-600/35 via-purple-600/25 to-sky-600/30 border border-sky-400/35 space-y-2">
+                            <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/25 text-amber-200 border border-amber-300/30">IDENTITAS PEMBELAJARAN</span>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-xs">
+                                <div class="bg-black/25 rounded-xl p-2.5 border border-white/10">
+                                    <div class="text-[10px] text-sky-300">Nama</div>
+                                    <div class="font-bold text-white">Sudana Manggala Putra</div>
+                                </div>
+                                <div class="bg-black/25 rounded-xl p-2.5 border border-white/10">
+                                    <div class="text-[10px] text-sky-300">NIM</div>
+                                    <div class="font-bold text-white">25241042</div>
+                                </div>
+                                <div class="bg-black/25 rounded-xl p-2.5 border border-white/10">
+                                    <div class="text-[10px] text-sky-300">Kelas</div>
+                                    <div class="font-bold text-white">B / III</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="rounded-2xl p-4 bg-sky-500/10 border border-sky-400/25 space-y-2">
+                            <h2 class="text-sm font-bold text-sky-300">🎯 Tujuan Pembelajaran</h2>
+                            <ol class="text-xs text-slate-200 space-y-1.5 list-decimal list-inside leading-relaxed">
+                                <li>Membantu siswa mengenal dan memahami pengertian tata surya serta susunan benda-benda langit.</li>
+                                <li>Membantu siswa mengidentifikasi Matahari dan delapan planet beserta karakteristiknya.</li>
+                                <li>Membantu siswa memahami perbedaan planet, satelit, asteroid, komet, dan benda langit lainnya.</li>
+                                <li>Memberikan pengalaman belajar melalui visualisasi objek tiga dimensi (3D) dan Augmented Reality (AR).</li>
+                                <li>Meningkatkan minat, motivasi, kreativitas, serta rasa ingin tahu siswa melalui permainan edukatif dan kuis interaktif.</li>
+                                <li>Memudahkan siswa memahami materi IPA melalui pembelajaran digital yang menarik, menyenangkan, dan mudah digunakan.</li>
+                            </ol>
+                        </div>
+
+                        <div class="rounded-2xl p-4 bg-purple-500/15 border border-purple-400/30 space-y-2">
+                            <h2 class="text-sm font-bold text-purple-200">🚀 Mengapa Website &amp; Tema 3D Luar Angkasa Ini Cocok dan Menarik bagi Siswa?</h2>
+                            <ul class="text-xs text-slate-200 space-y-1.5 list-disc list-inside leading-relaxed">
+                                <li><strong>Materi &amp; Media Saling Terhubung:</strong> Topik tata surya bersifat luas dan sulit dibayangkan jika hanya membaca teks; visualisasi 3D interaktif membantu siswa melihat orbit, ukuran, dan posisi benda langit secara nyata.</li>
+                                <li><strong>Belajar Sambil Berpetualang:</strong> Tema luar angkasa memicu imajinasi dan rasa ingin tahu siswa, sehingga belajar terasa seperti misi penjelajahan antariksa.</li>
+                                <li><strong>Aktif &amp; Tidak Membosankan:</strong> Siswa tidak sekadar membaca, tetapi bisa memutar objek 3D, mengeklik planet, bermain tebak-tebakan, dan mengerjakan evaluasi langsung dalam satu e-modul responsif.</li>
+                            </ul>
+                        </div>
+
+                        <div class="space-y-2">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-purple-300">Pilih Bab untuk Memulai</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <button onclick="renderTab('bab1')" class="text-left p-3 rounded-xl bg-white/5 hover:bg-blue-600/40 border border-white/10 transition cursor-pointer">
+                                    <div class="text-xs font-bold text-amber-300">BAB I</div>
+                                    <div class="text-xs text-white">Mengenal Tata Surya</div>
+                                </button>
+                                <button onclick="renderTab('bab2')" class="text-left p-3 rounded-xl bg-white/5 hover:bg-amber-600/40 border border-white/10 transition cursor-pointer">
+                                    <div class="text-xs font-bold text-amber-300">BAB II</div>
+                                    <div class="text-xs text-white">Mengenal Matahari</div>
+                                </button>
+                                <button onclick="renderTab('bab3')" class="text-left p-3 rounded-xl bg-white/5 hover:bg-sky-600/40 border border-white/10 transition cursor-pointer">
+                                    <div class="text-xs font-bold text-amber-300">BAB III</div>
+                                    <div class="text-xs text-white">Delapan Planet</div>
+                                </button>
+                                <button onclick="renderTab('bab4')" class="text-left p-3 rounded-xl bg-white/5 hover:bg-purple-600/40 border border-white/10 transition cursor-pointer">
+                                    <div class="text-xs font-bold text-amber-300">BAB IV</div>
+                                    <div class="text-xs text-white">Bulan, Asteroid &amp; Komet</div>
+                                </button>
+                                <button onclick="renderTab('bab5')" class="sm:col-span-2 text-left p-3 rounded-xl bg-gradient-to-r from-indigo-600/40 to-pink-600/40 hover:from-indigo-500/60 hover:to-pink-500/60 border border-indigo-400/30 transition cursor-pointer">
+                                    <div class="text-xs font-bold text-emerald-300">BAB V &amp; Evaluasi Akhir</div>
+                                    <div class="text-xs text-white">Misi Penjelajah, Proyek Siswa &amp; Ujian Lengkap</div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (tab === 'bab1') {
+                focus3D('overview');
+                userPlanetOrder = [];
+                contentEl.innerHTML = `
+                    <div class="space-y-4">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-sky-300">BAB I – Petualangan Dimulai</span>
+                            <h2 class="text-lg font-bold text-white">Mengenal Tata Surya</h2>
+                        </div>
+                        ${svgIcons.solarSystem}
+                        <section class="bg-white/5 rounded-2xl p-3.5 border border-white/10 space-y-1.5">
+                            <h3 class="text-xs font-bold text-amber-300">A. Pengertian Tata Surya</h3>
+                            <p class="text-xs text-slate-200">Tata surya adalah kumpulan benda langit yang terdiri atas <strong>Matahari sebagai pusat</strong> dan berbagai benda langit yang bergerak mengelilinginya karena pengaruh <strong>gravitasi</strong>.</p>
+                        </section>
+                        <section class="bg-white/5 rounded-2xl p-3.5 border border-white/10 space-y-2">
+                            <h3 class="text-xs font-bold text-sky-300">B. Materi Pembelajaran</h3>
+                            <ul class="text-xs text-slate-200 space-y-1.5 list-disc list-inside">
+                                <li><strong>Anggota tata surya:</strong> Matahari, 8 planet, satelit alami (seperti Bulan), asteroid, komet, dan meteoroid.</li>
+                                <li><strong>Susunan benda-benda langit:</strong> Matahari di tengah, dikelilingi 4 planet batuan dalam (Merkurius–Mars) dan 4 planet raksasa luar (Jupiter–Neptunus).</li>
+                                <li><strong>Perbedaan planet dan bintang:</strong> <em>Bintang</em> memancarkan cahaya sendiri, sedangkan <em>planet</em> memantulkan cahaya bintang.</li>
+                                <li><strong>Orbit / lintasan planet:</strong> Jalur melengkung berbentuk elips yang dilalui planet saat mengelilingi Matahari.</li>
+                            </ul>
+                        </section>
+                        <section class="bg-indigo-500/15 rounded-2xl p-3.5 border border-indigo-400/25 space-y-1.5">
+                            <h3 class="text-xs font-bold text-indigo-200">C. Aktivitas Interaktif</h3>
+                            <ul class="text-xs text-slate-200 list-disc list-inside space-y-1">
+                                <li>Amati model tata surya 3D di latar belakang (drag untuk putar, scroll untuk zoom).</li>
+                                <li>Klik setiap planet di simulasi 3D atau tombol bawah untuk melihat namanya.</li>
+                            </ul>
+                        </section>
+                        <section class="bg-emerald-500/10 rounded-2xl p-3.5 border border-emerald-400/30 space-y-2.5">
+                            <h3 class="text-xs font-bold text-emerald-300">D. Permainan: Susun Urutan Planet dari Matahari</h3>
+                            <p class="text-[11px] text-slate-300">Klik nama planet secara berurutan dari terdekat hingga terjauh dari Matahari!</p>
+                            <div id="order-pool" class="flex flex-wrap gap-1.5"></div>
+                            <div class="p-2.5 rounded-xl bg-black/30 min-h-[42px] text-xs text-amber-200 flex flex-wrap gap-1.5 items-center" id="order-result">
+                                <span class="text-slate-400 italic">Urutan pilihanmu akan muncul di sini...</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <button onclick="checkPlanetOrder()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold cursor-pointer">Periksa Urutan</button>
+                                <button onclick="initOrderGame()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs cursor-pointer">Ulangi</button>
+                            </div>
+                            <div id="order-feedback" class="text-xs font-semibold hidden"></div>
+                        </section>
+                        <div class="text-[11px] text-slate-400 bg-black/25 rounded-xl p-2.5">
+                            <strong class="text-sky-300">Aplikasi Pendukung:</strong> Canva, Genially, Assemblr EDU, dan Wordwall.
+                        </div>
+                    </div>
+                `;
+                initOrderGame();
+            } else if (tab === 'bab2') {
+                focus3D('sun');
+                contentEl.innerHTML = `
+                    <div class="space-y-4">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">BAB II – Sang Bintang</span>
+                            <h2 class="text-lg font-bold text-white">Mengenal Matahari</h2>
+                        </div>
+                        ${svgIcons.sun}
+                        <section class="bg-white/5 rounded-2xl p-3.5 border border-white/10 space-y-1.5">
+                            <h3 class="text-xs font-bold text-amber-300">A. Pengertian Matahari</h3>
+                            <p class="text-xs text-slate-200">Matahari adalah <strong>bintang</strong> yang menjadi pusat tata surya dan merupakan sumber utama cahaya serta energi bagi Bumi.</p>
+                        </section>
+                        <section class="bg-white/5 rounded-2xl p-3.5 border border-white/10 space-y-2">
+                            <h3 class="text-xs font-bold text-sky-300">B. Materi Pembelajaran</h3>
+                            <ul class="text-xs text-slate-200 space-y-1.5 list-disc list-inside">
+                                <li><strong>Bentuk &amp; karakteristik:</strong> Bola gas raksasa panas (hidrogen &amp; helium) dengan suhu permukaan ±5.500°C.</li>
+                                <li><strong>Manfaat bagi kehidupan:</strong> Sumber cahaya siang hari, mengeringkan pakaian, dan membantu fotosintesis tumbuhan.</li>
+                                <li><strong>Pengaruh cahaya &amp; panas:</strong> Menjaga suhu Bumi tetap hangat dan menjadi sumber energi panel surya (PLTS).</li>
+                                <li><strong>Hubungan dengan Bumi:</strong> Tanpa Matahari, Bumi akan membeku dan tidak ada kehidupan.</li>
+                            </ul>
+                        </section>
+                        <section class="bg-amber-500/10 rounded-2xl p-3.5 border border-amber-400/30 space-y-2.5">
+                            <h3 class="text-xs font-bold text-amber-300">D. Permainan: Pilih Manfaat Matahari bagi Kehidupan</h3>
+                            <p class="text-[11px] text-slate-300">Klik kartu yang merupakan <strong>manfaat benar</strong> dari sinar Matahari:</p>
+                            <div class="grid grid-cols-2 gap-2 text-xs">
+                                <button onclick="checkSunGame(this, true)" class="p-2.5 rounded-xl bg-white/5 hover:bg-amber-500/20 border border-white/15 cursor-pointer text-left">🌱 Fotosintesis tumbuhan</button>
+                                <button onclick="checkSunGame(this, false)" class="p-2.5 rounded-xl bg-white/5 hover:bg-amber-500/20 border border-white/15 cursor-pointer text-left">❄️ Membekukan lautan</button>
+                                <button onclick="checkSunGame(this, true)" class="p-2.5 rounded-xl bg-white/5 hover:bg-amber-500/20 border border-white/15 cursor-pointer text-left">🔋 Energi listrik surya</button>
+                                <button onclick="checkSunGame(this, true)" class="p-2.5 rounded-xl bg-white/5 hover:bg-amber-500/20 border border-white/15 cursor-pointer text-left">👕 Mengeringkan pakaian</button>
+                            </div>
+                            <div id="sun-feedback" class="text-xs font-semibold text-emerald-300"></div>
+                        </section>
+                        <div class="text-[11px] text-slate-400 bg-black/25 rounded-xl p-2.5">
+                            <strong class="text-amber-300">Aplikasi Pendukung:</strong> Canva, Genially, Assemblr EDU, dan Wordwall.
+                        </div>
+                    </div>
+                `;
+            } else if (tab === 'bab3') {
+                focus3D('earth');
+                const pList = [
+                    { k: 'mercury', name: '1. Merkurius', desc: 'Planet terdekat dengan Matahari & terkecil.', c: 'bg-slate-500/20 border-slate-400/30' },
+                    { k: 'venus', name: '2. Venus', desc: 'Atmosfer sangat tebal dan planet terpanas.', c: 'bg-yellow-500/20 border-yellow-400/30' },
+                    { k: 'earth', name: '3. Bumi', desc: 'Satu-satunya planet tempat tinggal manusia.', c: 'bg-sky-500/20 border-sky-400/30' },
+                    { k: 'mars', name: '4. Mars', desc: 'Dikenal sebagai Planet Merah karena debu besi.', c: 'bg-red-500/20 border-red-400/30' },
+                    { k: 'jupiter', name: '5. Jupiter', desc: 'Planet terbesar di sistem tata surya.', c: 'bg-orange-500/20 border-orange-400/30' },
+                    { k: 'saturn', name: '6. Saturnus', desc: 'Terkenal dengan cincin es & batuannya.', c: 'bg-amber-400/20 border-amber-300/30' },
+                    { k: 'uranus', name: '7. Uranus', desc: 'Sumbu rotasi sangat miring (menggelinding).', c: 'bg-cyan-500/20 border-cyan-400/30' },
+                    { k: 'neptune', name: '8. Neptunus', desc: 'Planet terjauh dari Matahari & berangin kencang.', c: 'bg-indigo-500/20 border-indigo-400/30' }
+                ];
+                contentEl.innerHTML = `
+                    <div class="space-y-4">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-sky-300">BAB III – Dunia Planet</span>
+                            <h2 class="text-lg font-bold text-white">Mengenal Delapan Planet</h2>
+                        </div>
+                        <section class="bg-white/5 rounded-2xl p-3.5 border border-white/10">
+                            <h3 class="text-xs font-bold text-amber-300 mb-1">A. Pengertian Planet</h3>
+                            <p class="text-xs text-slate-200">Planet adalah benda langit yang mengorbit Matahari, memiliki gravitasi sendiri, dan bentuknya hampir bulat.</p>
+                        </section>
+                        <section class="space-y-2">
+                            <h3 class="text-xs font-bold text-sky-300">B. Klik Planet untuk Fokus di 3D</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                ${pList.map(p => `
+                                    <button onclick="focus3D('${p.k}')" class="text-left p-2.5 rounded-xl border ${p.c} hover:brightness-125 transition cursor-pointer">
+                                        <div class="text-xs font-bold text-white">${p.name}</div>
+                                        <div class="text-[11px] text-slate-200">${p.desc}</div>
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </section>
+                        <section class="bg-purple-500/15 rounded-2xl p-3.5 border border-purple-400/30 space-y-2">
+                            <h3 class="text-xs font-bold text-purple-200">D. Permainan: Tebak Nama Planet</h3>
+                            <p class="text-xs text-slate-200"><em>"Aku adalah planet terbesar di tata surya dan punya badai Bintik Merah Raksasa. Siapakah aku?"</em></p>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button onclick="checkGuessPlanet(this, false)" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs cursor-pointer">Mars</button>
+                                <button onclick="checkGuessPlanet(this, true)" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs cursor-pointer">Jupiter</button>
+                                <button onclick="checkGuessPlanet(this, false)" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs cursor-pointer">Saturnus</button>
+                            </div>
+                            <div id="guess-planet-fb" class="text-xs font-semibold"></div>
+                        </section>
+                        <div class="text-[11px] text-slate-400 bg-black/25 rounded-xl p-2.5">
+                            <strong class="text-sky-300">Aplikasi Pendukung:</strong> Assemblr EDU, Genially, Canva, dan Wordwall.
+                        </div>
+                    </div>
+                `;
+            } else if (tab === 'bab4') {
+                focus3D('moon');
+                contentEl.innerHTML = `
+                    <div class="space-y-4">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-purple-300">BAB IV – Benda Langit Lainnya</span>
+                            <h2 class="text-lg font-bold text-white">Bulan, Asteroid, dan Komet</h2>
+                        </div>
+                        ${svgIcons.celestial}
+                        <section class="bg-white/5 rounded-2xl p-3.5 border border-white/10 space-y-1.5">
+                            <h3 class="text-xs font-bold text-amber-300">A. Pengertian Benda Langit</h3>
+                            <p class="text-xs text-slate-200">Selain planet dan Matahari, terdapat benda-benda langit lain yang menjadi bagian dari tata surya kita.</p>
+                        </section>
+                        <section class="bg-white/5 rounded-2xl p-3.5 border border-white/10 space-y-2">
+                            <h3 class="text-xs font-bold text-sky-300">B. Materi Pembelajaran</h3>
+                            <ul class="text-xs text-slate-200 space-y-1.5 list-disc list-inside">
+                                <li><strong>Bulan:</strong> Satelit alami Bumi yang memantulkan cahaya Matahari dan menyebabkan pasang surut air laut.</li>
+                                <li><strong>Asteroid:</strong> Benda batuan kecil yang berkumpul di <em>sabuk asteroid</em> antara orbit Mars dan Jupiter.</li>
+                                <li><strong>Komet:</strong> Benda langit dari es dan debu yang membentuk <em>ekor bercahaya</em> saat mendekati Matahari.</li>
+                                <li><strong>Meteoroid, Meteor, Meteorit:</strong> <em>Meteoroid</em> di luar angkasa; saat terbakar di atmosfer menjadi <em>meteor</em>; jika sampai ke tanah disebut <em>meteorit</em>.</li>
+                            </ul>
+                        </section>
+                        <section class="bg-sky-500/15 rounded-2xl p-3.5 border border-sky-400/30 space-y-2">
+                            <h3 class="text-xs font-bold text-sky-200">D. Permainan: Tebak Benda Langit</h3>
+                            <p class="text-xs text-slate-200"><em>"Aku tersusun dari es dan debu, serta memiliki ekor bercahaya saat mendekati Matahari."</em></p>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button onclick="checkSkyObj(this, false)" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs cursor-pointer">Asteroid</button>
+                                <button onclick="checkSkyObj(this, true)" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs cursor-pointer">Komet</button>
+                                <button onclick="checkSkyObj(this, false)" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs cursor-pointer">Bulan</button>
+                            </div>
+                            <div id="sky-obj-fb" class="text-xs font-semibold"></div>
+                        </section>
+                        <div class="text-[11px] text-slate-400 bg-black/25 rounded-xl p-2.5">
+                            <strong class="text-purple-300">Aplikasi Pendukung:</strong> Assemblr EDU, Genially, dan Wordwall.
+                        </div>
+                    </div>
+                `;
+            } else if (tab === 'bab5') {
+                focus3D('earth');
+                contentEl.innerHTML = `
+                    <div class="space-y-4">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">BAB V – Misi Penjelajah</span>
+                            <h2 class="text-lg font-bold text-white">Menjaga &amp; Memahami Alam Semesta</h2>
+                        </div>
+                        ${svgIcons.astronaut}
+                        <section class="bg-white/5 rounded-2xl p-3.5 border border-white/10 space-y-2">
+                            <h3 class="text-xs font-bold text-sky-300">A. Materi Pembelajaran</h3>
+                            <ul class="text-xs text-slate-200 space-y-1.5 list-disc list-inside">
+                                <li><strong>Pentingnya belajar tata surya:</strong> Memahami asal-usul Bumi, pergantian siang-malam, dan musim.</li>
+                                <li><strong>Peran teknologi:</strong> Teleskop, roket, dan robot penjelajah membantu manusia meneliti planet lain.</li>
+                                <li><strong>Astronaut:</strong> Penjelajah luar angkasa yang terlatih menjalankan misi di stasiun luar angkasa.</li>
+                                <li><strong>Satelit buatan:</strong> Alat yang mengorbit Bumi untuk komunikasi, internet, GPS, dan prakiraan cuaca.</li>
+                                <li><strong>Menjaga Bumi:</strong> Mengurangi sampah, menghemat energi, dan menanam pohon karena Bumi adalah satu-satunya rumah kita.</li>
+                            </ul>
+                        </section>
+                        <section class="bg-amber-500/15 rounded-2xl p-3.5 border border-amber-400/30 space-y-1">
+                            <h3 class="text-xs font-bold text-amber-300">C. Proyek Siswa</h3>
+                            <p class="text-xs text-slate-200">Buatlah <strong>miniatur tata surya</strong> dengan gambar atau model planet, kemudian jelaskan urutannya dan karakteristik setiap planet!</p>
+                        </section>
+                        <section class="bg-indigo-950/75 rounded-2xl p-4 border border-indigo-400/40 space-y-4">
+                            <h3 class="text-sm font-bold text-white">D. Evaluasi Akhir</h3>
+                            <div class="space-y-3">
+                                <div class="text-xs font-bold text-sky-300">I. Pilihan Ganda (10 Soal)</div>
+                                ${evalMCQ.map((m, i) => `
+                                    <div class="p-2.5 rounded-xl bg-white/5 space-y-1.5">
+                                        <p class="text-xs font-medium text-white">${m.q}</p>
+                                        <div class="grid grid-cols-2 gap-1.5">
+                                            ${m.opts.map((o, j) => `
+                                                <label class="flex items-center gap-1.5 text-[11px] text-slate-200 cursor-pointer">
+                                                    <input type="radio" name="mcq${i}" value="${j}" class="accent-sky-400"> ${o}
+                                                </label>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <div class="space-y-2">
+                                <div class="text-xs font-bold text-amber-300">II. Mencocokkan Ciri (5 Soal)</div>
+                                ${evalMatch.map((m, i) => `
+                                    <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-white/5 text-[11px]">
+                                        <span class="text-slate-200">${i+1}. ${m.clue}</span>
+                                        <select id="match${i}" class="bg-slate-800 text-white border border-white/20 rounded-lg px-2 py-1 text-[11px]">
+                                            <option value="">--Pilih--</option>
+                                            <option value="Bumi">Bumi</option>
+                                            <option value="Venus">Venus</option>
+                                            <option value="Neptunus">Neptunus</option>
+                                            <option value="Sabuk Asteroid">Sabuk Asteroid</option>
+                                            <option value="Satelit Buatan">Satelit Buatan</option>
+                                        </select>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <div class="space-y-2">
+                                <div class="text-xs font-bold text-emerald-300">III. Benar atau Salah (5 Soal)</div>
+                                ${evalTF.map((t, i) => `
+                                    <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-white/5 text-[11px]">
+                                        <span class="text-slate-200">${t.q}</span>
+                                        <div class="flex gap-2 shrink-0">
+                                            <label class="cursor-pointer"><input type="radio" name="tf${i}" value="true" class="accent-emerald-400"> Benar</label>
+                                            <label class="cursor-pointer"><input type="radio" name="tf${i}" value="false" class="accent-rose-400"> Salah</label>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <button onclick="gradeEvaluation()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 font-bold text-xs text-white cursor-pointer shadow-lg">
+                                ✅ Periksa Nilai Evaluasi Akhir
+                            </button>
+                            <div id="eval-score-box" class="hidden p-3 rounded-xl text-center text-xs font-bold"></div>
+                        </section>
+                    </div>
+                `;
+            }
+            contentEl.scrollTop = 0;
+        }
+
+        // Fungsi Permainan & Evaluasi
+        function initOrderGame() {
+            userPlanetOrder = [];
+            const pool = document.getElementById('order-pool');
+            const res = document.getElementById('order-result');
+            const fb = document.getElementById('order-feedback');
+            if (!pool) return;
+            fb.classList.add('hidden');
+            res.innerHTML = '<span class="text-slate-400 italic">Urutan pilihanmu akan muncul di sini...</span>';
+            const shuffled = [...correctOrder].sort(() => Math.random() - 0.5);
+            pool.innerHTML = shuffled.map(name => `
+                <button onclick="pickPlanetOrder(this, '${name}')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/40 border border-sky-400/30 text-[11px] font-semibold cursor-pointer">${name}</button>
+            `).join('');
+        }
+        function pickPlanetOrder(btn, name) {
+            btn.disabled = true;
+            btn.classList.add('opacity-40');
+            userPlanetOrder.push(name);
+            document.getElementById('order-result').innerHTML = userPlanetOrder.map((p, i) => `<span class="px-2 py-0.5 rounded bg-indigo-600/60 text-white text-[11px]">${i+1}. ${p}</span>`).join('');
+        }
+        function checkPlanetOrder() {
+            const fb = document.getElementById('order-feedback');
+            fb.classList.remove('hidden');
+            if (userPlanetOrder.length < 8) {
+                fb.className = 'text-xs font-semibold text-amber-300';
+                fb.textContent = 'Pilih ke-8 planet terlebih dahulu!';
+                return;
+            }
+            const ok = userPlanetOrder.every((v, i) => v === correctOrder[i]);
+            fb.className = ok ? 'text-xs font-semibold text-emerald-300' : 'text-xs font-semibold text-rose-300';
+            fb.textContent = ok ? '🎉 Hebat! Semua urutan planet sudah 100% benar!' : 'Belum tepat. Ingat urutan: Merkurius, Venus, Bumi, Mars, Jupiter, Saturnus, Uranus, Neptunus.';
+        }
+        function checkSunGame(btn, isCorrect) {
+            btn.classList.remove('bg-white/5');
+            btn.classList.add(isCorrect ? 'bg-emerald-600/60' : 'bg-rose-600/60');
+            document.getElementById('sun-feedback').textContent = isCorrect ? '✅ Benar! Itu adalah manfaat sinar Matahari.' : '❌ Kurang tepat, Matahari menghangatkan Bumi bukan membekukan.';
+        }
+        function checkGuessPlanet(btn, ok) {
+            document.getElementById('guess-planet-fb').innerHTML = ok ? '<span class="text-emerald-300">✅ Benar! Jawabannya adalah Jupiter.</span>' : '<span class="text-rose-300">❌ Coba lagi!</span>';
+            if (ok) focus3D('jupiter');
+        }
+        function checkSkyObj(btn, ok) {
+            document.getElementById('sky-obj-fb').innerHTML = ok ? '<span class="text-emerald-300">✅ Tepat sekali! Itu adalah Komet.</span>' : '<span class="text-rose-300">❌ Belum tepat, coba lagi!</span>';
+        }
+        function gradeEvaluation() {
+            let s = 0;
+            evalMCQ.forEach((m, i) => {
+                const sel = document.querySelector(`input[name="mcq${i}"]:checked`);
+                if (sel && parseInt(sel.value) === m.a) s++;
+            });
+            evalMatch.forEach((m, i) => {
+                const el = document.getElementById(`match${i}`);
+                if (el && el.value === m.ans) s++;
+            });
+            evalTF.forEach((t, i) => {
+                const sel = document.querySelector(`input[name="tf${i}"]:checked`);
+                if (sel && (sel.value === 'true') === t.a) s++;
+            });
+            const pct = Math.round((s / 20) * 100);
+            const box = document.getElementById('eval-score-box');
+            box.className = 'p-3 rounded-xl text-center text-xs font-bold ' + (pct >= 75 ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40' : 'bg-amber-500/25 text-amber-200 border border-amber-400/40');
+            box.textContent = `Nilai Kamu: ${s} / 20 benar (${pct} Poin) ${pct >= 75 ? '🏆 Luar Biasa!' : '🚀 Tetap Semangat Belajar!'}`;
+        }
+
+        /* =========================================================
+           SIMULASI 3D THREE.JS (TATA SURYA INTERAKTIF REALISTIS)
+        ========================================================= */
+        let scene, camera, renderer, sunMesh, starField;
+        const planets = {}, orbitLines = [], clickableMeshes = [];
+        let isPlaying = true, showOrbits = true, speedMultiplier = 1.0;
+        let isDragging = false, prevPtr = { x: 0, y: 0 }, ptrDown = { x: 0, y: 0 };
+        let camAngle = { theta: 0.75, phi: 1.05 }, camDist = 72, desiredDist = 72;
+        let lookAt = new THREE.Vector3(), desiredLookAt = new THREE.Vector3();
+        let focusedKey = 'overview';
+
+        // Generator Tekstur Planet Realistis berbasis Canvas (Offline-safe)
+        function createPlanetTexture(key) {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 256;
+            const ctx = c.getContext('2d');
+
+            if (key === 'sun') {
+                const g = ctx.createRadialGradient(256, 128, 20, 256, 128, 280);
+                g.addColorStop(0, '#fff7ed');
+                g.addColorStop(0.35, '#fbbf24');
+                g.addColorStop(0.75, '#ea580c');
+                g.addColorStop(1, '#9a3412');
+                ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 256);
+                for (let i = 0; i < 650; i++) {
+                    ctx.fillStyle = i % 2 === 0 ? 'rgba(254,240,138,0.28)' : 'rgba(194,65,12,0.32)';
+                    ctx.beginPath();
+                    ctx.arc(Math.random() * 512, Math.random() * 256, 2 + Math.random() * 14, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (key === 'mercury') {
+                ctx.fillStyle = '#9ca3af'; ctx.fillRect(0, 0, 512, 256);
+                for (let i = 0; i < 180; i++) {
+                    ctx.fillStyle = i % 2 === 0 ? 'rgba(75,85,99,0.5)' : 'rgba(209,213,219,0.35)';
+                    ctx.beginPath();
+                    ctx.arc(Math.random() * 512, Math.random() * 256, 2 + Math.random() * 12, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (key === 'venus') {
+                const g = ctx.createLinearGradient(0, 0, 0, 256);
+                g.addColorStop(0, '#eab308'); g.addColorStop(0.5, '#fef08a'); g.addColorStop(1, '#ca8a04');
+                ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 256);
+                for (let i = 0; i < 45; i++) {
+                    ctx.fillStyle = 'rgba(254,249,195,0.28)';
+                    ctx.fillRect(0, Math.random() * 256, 512, 6 + Math.random() * 14);
+                }
+            } else if (key === 'earth') {
+                ctx.fillStyle = '#1d4ed8'; ctx.fillRect(0, 0, 512, 256);
+                // Benua hijau
+                ctx.fillStyle = '#16a34a';
+                const continents = [
+                    [80, 90, 55, 35], [130, 145, 38, 48], [240, 85, 65, 32],
+                    [265, 135, 45, 52], [360, 95, 70, 38], [415, 165, 32, 22]
+                ];
+                continents.forEach(([x, y, rx, ry]) => {
+                    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, Math.random() * 0.6, 0, Math.PI * 2); ctx.fill();
+                });
+                // Kutub es
+                ctx.fillStyle = 'rgba(241,245,249,0.85)';
+                ctx.fillRect(0, 0, 512, 16); ctx.fillRect(0, 240, 512, 16);
+                // Awan putih
+                for (let i = 0; i < 55; i++) {
+                    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+                    ctx.beginPath(); ctx.ellipse(Math.random() * 512, Math.random() * 256, 18 + Math.random() * 32, 6 + Math.random() * 8, 0, 0, Math.PI * 2); ctx.fill();
+                }
+            } else if (key === 'mars') {
+                ctx.fillStyle = '#c2410c'; ctx.fillRect(0, 0, 512, 256);
+                for (let i = 0; i < 160; i++) {
+                    ctx.fillStyle = i % 2 === 0 ? 'rgba(154,52,18,0.45)' : 'rgba(251,146,60,0.3)';
+                    ctx.beginPath(); ctx.arc(Math.random() * 512, Math.random() * 256, 4 + Math.random() * 18, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.fillStyle = 'rgba(248,250,252,0.5)';
+                ctx.fillRect(0, 0, 512, 10); ctx.fillRect(0, 246, 512, 10);
+            } else if (key === 'jupiter') {
+                const bands = ['#9a3412', '#fed7aa', '#ea580c', '#ffedd5', '#c2410c', '#fde68a', '#9a3412', '#fdba74'];
+                const bh = 256 / bands.length;
+                bands.forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(0, i * bh, 512, bh + 2); });
+                // Bintik Merah Raksasa
+                ctx.fillStyle = '#b91c1c';
+                ctx.beginPath(); ctx.ellipse(320, 165, 34, 18, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 3; ctx.stroke();
+            } else if (key === 'saturn') {
+                const bands = ['#a16207', '#fef08a', '#ca8a04', '#fef9c3', '#d97706', '#fde68a'];
+                const bh = 256 / bands.length;
+                bands.forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(0, i * bh, 512, bh + 2); });
+            } else if (key === 'uranus') {
+                const g = ctx.createLinearGradient(0, 0, 0, 256);
+                g.addColorStop(0, '#0891b2'); g.addColorStop(0.5, '#67e8f9'); g.addColorStop(1, '#0e7490');
+                ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 256);
+            } else if (key === 'neptune') {
+                const g = ctx.createLinearGradient(0, 0, 0, 256);
+                g.addColorStop(0, '#1e3a8a'); g.addColorStop(0.5, '#3b82f6'); g.addColorStop(1, '#312e81');
+                ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 256);
+                for (let i = 0; i < 20; i++) {
+                    ctx.fillStyle = 'rgba(147,197,253,0.28)';
+                    ctx.fillRect(0, Math.random() * 256, 512, 4 + Math.random() * 8);
+                }
+            } else if (key === 'moon') {
+                ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 0, 512, 256);
+                for (let i = 0; i < 140; i++) {
+                    ctx.fillStyle = i % 2 === 0 ? 'rgba(100,116,139,0.55)' : 'rgba(241,245,249,0.45)';
+                    ctx.beginPath(); ctx.arc(Math.random() * 512, Math.random() * 256, 3 + Math.random() * 14, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.needsUpdate = true;
+            return tex;
+        }
+
+        function init3D() {
+            const canvas = document.getElementById('solar-canvas');
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            scene.add(new THREE.AmbientLight(0x64748b, 0.95));
+            scene.add(new THREE.PointLight(0xfffbeb, 2.5, 360));
+
+            const starPos = new Float32Array(2200 * 3);
+            for (let i = 0; i < 2200 * 3; i += 3) {
+                const r = 130 + Math.random() * 220;
+                const th = Math.random() * Math.PI * 2;
+                const ph = Math.acos(Math.random() * 2 - 1);
+                starPos[i] = r * Math.sin(ph) * Math.cos(th);
+                starPos[i+1] = r * Math.sin(ph) * Math.sin(th);
+                starPos[i+2] = r * Math.cos(ph);
+            }
+            const sg = new THREE.BufferGeometry();
+            sg.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+            starField = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.85 }));
+            scene.add(starField);
+
+            sunMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(5, 40, 40),
+                new THREE.MeshBasicMaterial({ map: createPlanetTexture('sun') })
+            );
+            sunMesh.userData = { key: 'sun' };
+            scene.add(sunMesh);
+            clickableMeshes.push(sunMesh);
+
+            const glow = new THREE.Mesh(new THREE.SphereGeometry(6.4, 32, 32), new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.25, side: THREE.BackSide }));
+            sunMesh.add(glow);
+
+            const cfgs = [
+                { k: 'mercury', r: 0.85, d: 10, s: 0.018, a: 0.4 },
+                { k: 'venus',   r: 1.35, d: 14.5, s: 0.013, a: 2.1 },
+                { k: 'earth',   r: 1.5, d: 20, s: 0.01, a: 4.0, moon: true },
+                { k: 'mars',    r: 1.15, d: 25.5, s: 0.008, a: 1.2 },
+                { k: 'jupiter', r: 3.1, d: 34, s: 0.005, a: 3.4 },
+                { k: 'saturn',  r: 2.55, d: 44, s: 0.0038, a: 5.2, ring: true },
+                { k: 'uranus',  r: 1.9, d: 52.5, s: 0.0028, a: 0.9, tilt: Math.PI / 2.1 },
+                { k: 'neptune', r: 1.85, d: 60, s: 0.0022, a: 2.8 }
+            ];
+
+            cfgs.forEach(cfg => {
+                const og = new THREE.RingGeometry(cfg.d - 0.08, cfg.d + 0.08, 96);
+                const om = new THREE.Mesh(og, new THREE.MeshBasicMaterial({ color: 0x60a5fa, side: THREE.DoubleSide, transparent: true, opacity: 0.22 }));
+                om.rotation.x = Math.PI / 2;
+                scene.add(om);
+                orbitLines.push(om);
+
+                const grp = new THREE.Group();
+                scene.add(grp);
+                const mesh = new THREE.Mesh(
+                    new THREE.SphereGeometry(cfg.r, 36, 36),
+                    new THREE.MeshStandardMaterial({ map: createPlanetTexture(cfg.k), roughness: 0.72, metalness: 0.05 })
+                );
+                mesh.userData = { key: cfg.k };
+                grp.add(mesh);
+                clickableMeshes.push(mesh);
+
+                if (cfg.ring) {
+                    const rm = new THREE.Mesh(new THREE.RingGeometry(cfg.r * 1.32, cfg.r * 2.25, 64), new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide, transparent: true, opacity: 0.68 }));
+                    rm.rotation.x = Math.PI / 2.4;
+                    grp.add(rm);
+                }
+
+                let moonPivot = null, moonMesh = null;
+                if (cfg.moon) {
+                    moonPivot = new THREE.Group();
+                    grp.add(moonPivot);
+                    moonMesh = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.45, 24, 24),
+                        new THREE.MeshStandardMaterial({ map: createPlanetTexture('moon'), roughness: 0.9 })
+                    );
+                    moonMesh.position.set(2.8, 0.2, 0);
+                    moonMesh.userData = { key: 'moon' };
+                    moonPivot.add(moonMesh);
+                    clickableMeshes.push(moonMesh);
+                }
+                if (cfg.tilt) grp.rotation.z = cfg.tilt;
+                planets[cfg.k] = { grp, mesh, d: cfg.d, s: cfg.s, a: cfg.a, r: cfg.r, moonPivot, moonMesh };
+            });
+
+            canvas.addEventListener('pointerdown', e => { isDragging = true; prevPtr = { x: e.clientX, y: e.clientY }; ptrDown = { x: e.clientX, y: e.clientY }; });
+            window.addEventListener('pointermove', e => {
+                if (!isDragging) return;
+                camAngle.theta -= (e.clientX - prevPtr.x) * 0.006;
+                camAngle.phi = Math.max(0.2, Math.min(Math.PI - 0.2, camAngle.phi - (e.clientY - prevPtr.y) * 0.006));
+                prevPtr = { x: e.clientX, y: e.clientY };
+            });
+            window.addEventListener('pointerup', e => {
+                isDragging = false;
+                if (Math.hypot(e.clientX - ptrDown.x, e.clientY - ptrDown.y) < 6 && e.target === canvas) {
+                    const ray = new THREE.Raycaster();
+                    ray.setFromCamera(new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1), camera);
+                    const hit = ray.intersectObjects(clickableMeshes);
+                    if (hit.length > 0 && hit[0].object.userData.key) focus3D(hit[0].object.userData.key);
+                }
+            });
+            canvas.addEventListener('wheel', e => { e.preventDefault(); desiredDist = Math.max(8, Math.min(130, desiredDist + e.deltaY * 0.04)); }, { passive: false });
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        function focus3D(key) {
+            focusedKey = key;
+            document.querySelectorAll('.obj-btn').forEach(b => {
+                b.classList.toggle('bg-blue-600/80', b.dataset.target === key);
+                b.classList.toggle('text-white', b.dataset.target === key);
+            });
+            if (key === 'overview') {
+                desiredDist = 72;
+                if (isPlanetFocused) closePlanetFocus();
+                return;
+            } else if (key === 'sun') desiredDist = 20;
+            else if (key === 'moon') desiredDist = 8.5;
+            else if (planets[key]) desiredDist = Math.max(9.5, planets[key].r * 5.2);
+
+            applyPlanetFocusUI(key);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = isPlaying ? speedMultiplier : 0;
+            if (sunMesh) sunMesh.rotation.y += 0.003 * dt;
+            if (starField) starField.rotation.y += 0.00015;
+            Object.values(planets).forEach(p => {
+                p.a += p.s * dt;
+                p.grp.position.set(Math.cos(p.a) * p.d, 0, Math.sin(p.a) * p.d);
+                p.mesh.rotation.y += 0.012 * dt;
+                if (p.moonPivot) p.moonPivot.rotation.y += 0.045 * dt;
+            });
+            if (focusedKey === 'overview' || focusedKey === 'sun') desiredLookAt.set(0, 0, 0);
+            else if (focusedKey === 'moon' && planets.earth) planets.earth.moonMesh.getWorldPosition(desiredLookAt);
+            else if (planets[focusedKey]) desiredLookAt.copy(planets[focusedKey].grp.position);
+
+            lookAt.lerp(desiredLookAt, 0.08);
+            camDist += (desiredDist - camDist) * 0.08;
+            camera.position.set(
+                lookAt.x + camDist * Math.sin(camAngle.phi) * Math.sin(camAngle.theta),
+                lookAt.y + camDist * Math.cos(camAngle.phi),
+                lookAt.z + camDist * Math.sin(camAngle.phi) * Math.cos(camAngle.theta)
+            );
+            camera.lookAt(lookAt);
+            renderer.render(scene, camera);
+        }
+
+        // Event UI Global
+        document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => renderTab(b.dataset.tab)));
+        document.querySelectorAll('.obj-btn').forEach(b => b.addEventListener('click', () => focus3D(b.dataset.target)));
+        document.getElementById('btn-toggle-play').addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            document.getElementById('play-icon').textContent = isPlaying ? '⏸️' : '▶️';
+            document.getElementById('play-text').textContent = isPlaying ? 'Jeda' : 'Putar';
+        });
+        document.getElementById('btn-toggle-orbits').addEventListener('click', e => {
+            showOrbits = !showOrbits;
+            orbitLines.forEach(l => l.visible = showOrbits);
+            const sp = e.currentTarget.querySelector('span');
+            if (sp) sp.textContent = showOrbits ? 'Orbit: ON' : 'Orbit: OFF';
+        });
+        document.getElementById('speed-slider').addEventListener('input', e => {
+            speedMultiplier = parseFloat(e.target.value);
+            document.getElementById('speed-value').textContent = speedMultiplier.toFixed(1) + 'x';
+        });
+
+        let drawerOpen = true;
+        function toggleDrawer(forceState) {
+            drawerOpen = typeof forceState === 'boolean' ? forceState : !drawerOpen;
+            const drawer = document.getElementById('module-drawer');
+            drawer.classList.toggle('opacity-0', !drawerOpen);
+            drawer.classList.toggle('scale-95', !drawerOpen);
+            drawer.classList.toggle('pointer-events-none', !drawerOpen);
+            document.getElementById('drawer-btn-text').textContent = drawerOpen ? 'Sembunyikan' : 'Buka Modul';
+        }
+        document.getElementById('btn-toggle-drawer').addEventListener('click', () => toggleDrawer());
+        document.getElementById('btn-close-panel').addEventListener('click', () => toggleDrawer(false));
+
+        document.getElementById('btn-home-menu').addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.getElementById('home-menu-dropdown').classList.toggle('hidden');
+        });
+        document.addEventListener('click', (e) => {
+            const dd = document.getElementById('home-menu-dropdown');
+            if (dd && !dd.contains(e.target) && e.target.id !== 'btn-home-menu') {
+                dd.classList.add('hidden');
+            }
+        });
+
+        window.onload = function () {
+            init3D();
+            renderTab('beranda');
+            animate();
+        };
+    </script>
+</body>
+</html>
